@@ -1,0 +1,591 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LumiVision AI</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #111;
+            color: white;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 38px;
+            font-weight: 300;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #999;
+            margin-bottom: 35px;
+        }
+
+        /* Upload */
+
+        .upload-btn {
+            display: block;
+            width: 220px;
+            margin: auto;
+            padding: 13px;
+            background: #fff;
+            color: #111;
+            text-align: center;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .upload-btn:hover {
+            transform: scale(1.03);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* Prompt */
+
+        .prompt-section {
+            margin-top: 30px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #444;
+            background: #1c1c1c;
+            color: white;
+            font-size: 16px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: white;
+        }
+
+        .edit-btn {
+            display: block;
+            margin: 18px auto;
+            padding: 13px 35px;
+            border: none;
+            border-radius: 10px;
+            background: white;
+            color: #111;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .edit-btn:hover {
+            transform: scale(1.04);
+        }
+
+        .edit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Loading */
+
+        #loading {
+            display: none;
+            text-align: center;
+            color: #aaa;
+            margin: 20px;
+        }
+
+        /* Images */
+
+        #images {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-top: 35px;
+        }
+
+        .img-container {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 15px;
+        }
+
+        .img-container h3 {
+            font-weight: normal;
+            margin-top: 0;
+        }
+
+        .img-container img {
+            width: 100%;
+            max-height: 450px;
+            object-fit: contain;
+            border-radius: 10px;
+            background: black;
+        }
+
+        /* Applied edits */
+
+        #applied-section {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            background: #1a1a1a;
+            border-radius: 15px;
+        }
+
+        #applied-section h3 {
+            margin-top: 0;
+        }
+
+        #applied-edits {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tag {
+            padding: 8px 12px;
+            border-radius: 20px;
+            background: #333;
+            color: #ddd;
+            font-size: 14px;
+        }
+
+        /* Download */
+
+        #save-btn {
+            display: none;
+            margin: 20px auto;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            background: #333;
+            color: white;
+            cursor: pointer;
+        }
+
+        #save-btn:hover {
+            background: #444;
+        }
+
+        @media(max-width: 700px) {
+
+            #images {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>LumiVision AI</h1>
+
+    <div class="subtitle">
+        Transform your photo using natural language
+    </div>
+
+
+    <!-- Upload -->
+
+    <label for="file-input" class="upload-btn">
+        Upload Image
+    </label>
+
+    <input
+        type="file"
+        id="file-input"
+        accept="image/*,.tif,.tiff,.dng,.cr2,.cr3,.nef,.arw,.rw2"
+    >
+
+
+    <!-- Prompt -->
+
+    <div class="prompt-section">
+
+        <textarea
+            id="prompt"
+            placeholder="Tell LumiVision what you want...
+
+Example:
+Make this brighter, remove noise, improve colors and give it a cinematic look."
+        ></textarea>
+
+    </div>
+
+
+    <!-- Edit -->
+
+    <button id="edit-btn" class="edit-btn">
+        ✨ Edit Image
+    </button>
+
+
+    <!-- Loading -->
+
+    <div id="loading">
+        Processing your image...
+    </div>
+
+
+    <!-- Before / After -->
+
+    <div id="images">
+
+        <div class="img-container">
+
+            <h3>Original</h3>
+
+            <img id="original" src="">
+
+        </div>
+
+
+        <div class="img-container">
+
+            <h3>LumiVision Result</h3>
+
+            <img id="result" src="">
+
+        </div>
+
+    </div>
+
+
+    <!-- Applied edits -->
+
+    <div id="applied-section">
+
+        <h3>Applied Edits</h3>
+
+        <div id="applied-edits"></div>
+
+    </div>
+
+
+    <!-- Download -->
+
+    <button id="save-btn">
+        Download Result
+    </button>
+
+</div>
+
+
+<script>
+
+const fileInput = document.getElementById("file-input");
+
+const promptInput = document.getElementById("prompt");
+
+const editBtn = document.getElementById("edit-btn");
+
+const originalImg = document.getElementById("original");
+
+const resultImg = document.getElementById("result");
+
+const images = document.getElementById("images");
+
+const loading = document.getElementById("loading");
+
+const saveBtn = document.getElementById("save-btn");
+
+const appliedSection =
+    document.getElementById("applied-section");
+
+const appliedEdits =
+    document.getElementById("applied-edits");
+
+
+let selectedFile = null;
+
+let resultUrl = null;
+
+
+/* --------------------------------
+   Select Image
+-------------------------------- */
+
+fileInput.addEventListener("change", function(event) {
+
+    selectedFile = event.target.files[0];
+
+    if (!selectedFile) {
+        return;
+    }
+
+    originalImg.src = URL.createObjectURL(selectedFile);
+
+    images.style.display = "grid";
+
+});
+
+
+/* --------------------------------
+   Edit Image
+-------------------------------- */
+
+editBtn.addEventListener("click", async function() {
+
+    if (!selectedFile) {
+
+        alert("Please upload an image first.");
+
+        return;
+    }
+
+
+    const prompt = promptInput.value.trim();
+
+
+    if (!prompt) {
+
+        alert("Please enter an editing prompt.");
+
+        return;
+    }
+
+
+    editBtn.disabled = true;
+
+    loading.style.display = "block";
+
+
+    const formData = new FormData();
+
+    formData.append("image", selectedFile);
+
+    formData.append("prompt", prompt);
+
+
+    try {
+
+        const response = await fetch(
+            "http://127.0.0.1:5000/edit",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+
+        if (!response.ok) {
+
+            const error = await response.text();
+
+            throw new Error(error);
+
+        }
+
+
+        const blob = await response.blob();
+
+
+        resultUrl = URL.createObjectURL(blob);
+
+        resultImg.src = resultUrl;
+
+
+        /* Show result */
+
+        images.style.display = "grid";
+
+        saveBtn.style.display = "block";
+
+
+        /* Detect edits for UI */
+
+        showAppliedEdits(prompt);
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Something went wrong: " + error.message);
+
+    }
+
+
+    loading.style.display = "none";
+
+    editBtn.disabled = false;
+
+});
+
+
+/* --------------------------------
+   Show Applied Edits
+-------------------------------- */
+
+function showAppliedEdits(prompt) {
+
+    const text = prompt.toLowerCase();
+
+    appliedEdits.innerHTML = "";
+
+
+    const edits = [];
+
+
+    if (
+        text.includes("bright") ||
+        text.includes("lighten")
+    ) {
+        edits.push("Brightness");
+    }
+
+
+    if (
+        text.includes("noise") ||
+        text.includes("denoise") ||
+        text.includes("clean")
+    ) {
+        edits.push("Denoising");
+    }
+
+
+    if (
+        text.includes("sharp") ||
+        text.includes("detail")
+    ) {
+        edits.push("Sharpening");
+    }
+
+
+    if (
+        text.includes("contrast")
+    ) {
+        edits.push("Contrast");
+    }
+
+
+    if (
+        text.includes("saturation") ||
+        text.includes("vibrant") ||
+        text.includes("colorful")
+    ) {
+        edits.push("Color Enhancement");
+    }
+
+
+    if (
+        text.includes("color correction") ||
+        text.includes("improve colors") ||
+        text.includes("fix colors")
+    ) {
+        edits.push("Color Correction");
+    }
+
+
+    if (
+        text.includes("warm")
+    ) {
+        edits.push("Warm Tone");
+    }
+
+
+    if (
+        text.includes("cool")
+    ) {
+        edits.push("Cool Tone");
+    }
+
+
+    if (
+        text.includes("cinematic") ||
+        text.includes("film")
+    ) {
+        edits.push("Cinematic Grade");
+    }
+
+
+    if (
+        text.includes("dark") ||
+        text.includes("low light") ||
+        text.includes("low-light") ||
+        text.includes("night")
+    ) {
+        edits.push("Low-Light Enhancement");
+    }
+
+
+    if (edits.length === 0) {
+
+        edits.push("AI Image Processing");
+
+    }
+
+
+    edits.forEach(function(edit) {
+
+        const tag = document.createElement("div");
+
+        tag.className = "tag";
+
+        tag.textContent = "✓ " + edit;
+
+        appliedEdits.appendChild(tag);
+
+    });
+
+
+    appliedSection.style.display = "block";
+
+}
+
+
+/* --------------------------------
+   Download
+-------------------------------- */
+
+saveBtn.addEventListener("click", function() {
+
+    if (!resultUrl) {
+        return;
+    }
+
+
+    const link = document.createElement("a");
+
+    link.href = resultUrl;
+
+    link.download = "lumivision-result.jpg";
+
+    link.click();
+
+});
+
+</script>
+
+</body>
+
+</html>
+```
